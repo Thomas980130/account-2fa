@@ -7,7 +7,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
-namespace GptManager
+namespace Account2FA
 {
     // 只用假帳號;不會碰到正式資料檔。用法:tests.exe <暫存資料夾>
     public static class Tests
@@ -96,6 +96,16 @@ namespace GptManager
             File.WriteAllText(Path.Combine(bad, "accounts.dat"), "garbage");
             var s3 = new Store(Path.Combine(bad, "accounts.dat")); s3.Load();
             Check("corrupt file kept", s3.LoadWarning != null && Directory.GetFiles(bad).Length == 2);
+
+            string moved = Path.Combine(dir, "m-" + Guid.NewGuid().ToString("N"), "new", "accounts.dat");
+            Store.Migrate(path + ".none", moved);
+            Check("migrate: nothing to move", !File.Exists(moved));
+            Store.Migrate(path, moved);
+            var s4 = new Store(moved); s4.Load();
+            Check("migrate keeps accounts and old file", s4.Items.Count == 300 && s4.Items[6].Created == s1.Items[6].Created && File.Exists(path));
+            s4.Items.RemoveAt(0); s4.Save(); Store.Migrate(path, moved);
+            var s5 = new Store(moved); s5.Load();
+            Check("migrate never overwrites new data", s5.Items.Count == 299);
 
             s2.Items[1].User = "99example-longname+abc1d@icloud.example.com";
             s2.Items[3].User = "a.very.long.account.name.for.layout.testing+tag12345@mail.example.com.tw";

@@ -8,7 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace GptManager
+namespace Account2FA
 {
     /// <summary>標準 TOTP(RFC 6238):SHA1、30 秒、6 位數。</summary>
     public static class Totp
@@ -156,6 +156,16 @@ namespace GptManager
         public string LoadWarning;
 
         public Store(string path) { this.path = path; }
+
+        /// <summary>第一次開新版時,把舊版的資料複製過來;舊檔保留不動。</summary>
+        public static void Migrate(string oldPath, string newPath)
+        {
+            if (File.Exists(newPath) || !File.Exists(oldPath)) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(newPath));
+            string tmp = newPath + ".tmp";
+            File.Copy(oldPath, tmp, true);
+            File.Move(tmp, newPath);
+        }
 
         public void Load()
         {

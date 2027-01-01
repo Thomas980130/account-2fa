@@ -30,10 +30,10 @@ if (-not (Test-Path $ico)) {
 $common = @('/nologo', '/codepage:65001', '/utf8output', '/optimize+', '/platform:anycpu', "/lib:$fw\WPF",
     '/r:PresentationFramework.dll', '/r:PresentationCore.dll', '/r:WindowsBase.dll', "/r:$fw\System.Xaml.dll",
     '/r:System.Security.dll', "/res:$src\Main.xaml,Main.xaml", "/res:$ico,app.ico", "$src\Core.cs", "$src\App.cs")
-$name = 'GPT' + [char]0x7BA1 + [char]0x7406 + [char]0x5668 + '.exe'
-& "$fw\csc.exe" /target:winexe /main:GptManager.Program "/win32icon:$ico" "/out:$(Join-Path $PSScriptRoot $name)" $common
+$name = 'Account-2FA.exe'
+& "$fw\csc.exe" /target:winexe /main:Account2FA.Program "/win32icon:$ico" "/out:$(Join-Path $PSScriptRoot $name)" $common
 if ($LASTEXITCODE) { throw 'build failed' }
 if ($TestDir) {
-    & "$fw\csc.exe" /target:exe /main:GptManager.Tests "/out:$TestDir\tests.exe" $common "$src\Tests.cs"
+    & "$fw\csc.exe" /target:exe /main:Account2FA.Tests "/out:$TestDir\tests.exe" $common "$src\Tests.cs"
     if ($LASTEXITCODE) { throw 'test build failed' }
 }

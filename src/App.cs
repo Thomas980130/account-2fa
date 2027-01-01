@@ -14,11 +14,11 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
-[assembly: AssemblyTitle("GPT 管理器")]
-[assembly: AssemblyProduct("GPT 管理器")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyTitle("Account 2FA 帳號驗證管理")]
+[assembly: AssemblyProduct("Account 2FA")]
+[assembly: AssemblyVersion("2.0.0.0")]
 
-namespace GptManager
+namespace Account2FA
 {
     public class MainView
     {
@@ -126,7 +126,7 @@ namespace GptManager
             try { store.Save(); return true; }
             catch (Exception ex)
             {
-                MessageBox.Show(Window, "存檔失敗,這次的變更關閉程式後會消失:\n" + ex.Message, "GPT 管理器", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Window, "存檔失敗,這次的變更關閉程式後會消失:\n" + ex.Message, "Account 2FA", MessageBoxButton.OK, MessageBoxImage.Error);
                 return false;
             }
         }
@@ -301,14 +301,14 @@ namespace GptManager
             if (store.Items.Count == 0) { Say("沒有帳號可以匯出"); return; }
             if (MessageBox.Show(Window, "備份檔是沒有加密的文字檔,拿到檔案的人就能登入這些帳號。請存放在安全的地方。\n\n要繼續嗎?", "匯出備份",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-            var d = new Microsoft.Win32.SaveFileDialog { Filter = "文字檔 (*.txt)|*.txt", FileName = "GPT帳號備份-" + DateTime.Now.ToString("yyyyMMdd") + ".txt" };
+            var d = new Microsoft.Win32.SaveFileDialog { Filter = "文字檔 (*.txt)|*.txt", FileName = "帳號備份-" + DateTime.Now.ToString("yyyyMMdd") + ".txt" };
             if (d.ShowDialog(Window) != true) return;
             try
             {
                 File.WriteAllLines(d.FileName, store.Items.Select(a => a.User + "----" + a.Password + "----" + a.Key), new UTF8Encoding(true));
                 Say("已匯出 " + store.Items.Count + " 個帳號");
             }
-            catch (Exception ex) { MessageBox.Show(Window, "匯出失敗:" + ex.Message, "GPT 管理器", MessageBoxButton.OK, MessageBoxImage.Error); }
+            catch (Exception ex) { MessageBox.Show(Window, "匯出失敗:" + ex.Message, "Account 2FA", MessageBoxButton.OK, MessageBoxImage.Error); }
         }
     }
 
@@ -317,23 +317,30 @@ namespace GptManager
         [STAThread]
         public static void Main()
         {
+            // 沿用舊版的名稱,避免新舊版同時開啟而各自存檔
+            Run(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @"Local\GptManager-SingleInstance");
+        }
+
+        public static void Run(string home, string mutexName)
+        {
             bool first;
-            using (new Mutex(true, @"Local\GptManager-SingleInstance", out first))
+            using (new Mutex(true, mutexName, out first))
             {
-                if (!first) { MessageBox.Show("GPT 管理器已經開啟了。", "GPT 管理器"); return; }
+                if (!first) { MessageBox.Show("程式已經開啟了。如果開著的是舊版「GPT 管理器」,請先關掉它再開新版。", "Account 2FA"); return; }
                 try
                 {
-                    var store = new Store(Path.Combine(
-                        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "GPT管理器", "accounts.dat"));
+                    string path = Path.Combine(home, "Account2FA", "accounts.dat");
+                    Store.Migrate(Path.Combine(home, "GPT管理器", "accounts.dat"), path);
+                    var store = new Store(path);
                     store.Load();
                     var view = new MainView(store);
                     if (store.LoadWarning != null)
-                        view.Window.Loaded += delegate { MessageBox.Show(view.Window, store.LoadWarning, "GPT 管理器", MessageBoxButton.OK, MessageBoxImage.Warning); };
+                        view.Window.Loaded += delegate { MessageBox.Show(view.Window, store.LoadWarning, "Account 2FA", MessageBoxButton.OK, MessageBoxImage.Warning); };
                     new Application().Run(view.Window);
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show("程式發生錯誤:\n" + ex.Message, "GPT 管理器", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show("程式發生錯誤:\n" + ex.Message, "Account 2FA", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
         }
